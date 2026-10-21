@@ -31,8 +31,30 @@
   oor:package="io.github.prrvchr"
   oor:name="gContactOOo"
   xml:lang="en-US">
+  <templates>
+    <group oor:name="EditorSet">
+      <prop oor:name="PosSize" oor:type="oor:int-list"/>
+    </group>
+    <group oor:name="LogSet">
+      <prop oor:name="PosSize" oor:type="oor:int-list"/>
+    </group>
+  </templates>
   <component>
     <prop oor:name="AddressBookName" oor:type="xs:string" oor:localized="true"/>
-    <prop oor:name="ReplicateTimeout" oor:type="xs:short"/>
+    <group oor:name="Replicator">
+      <prop oor:name="PosSize" oor:type="oor:int-list"/>
+      <prop oor:name="Show" oor:type="xs:boolean"/>
+      <prop oor:name="Timeout" oor:type="xs:short"/>
+    </group>
+    <group oor:name="Setup">
+      <prop oor:name="PosSize" oor:type="oor:int-list"/>
+      <prop oor:name="Update" oor:type="xs:short"/>
+    </group>
+    <group oor:name="DataBase">
+      <prop oor:name="CsvOptions" oor:type="xs:string"/>
+      <group oor:name="ConnectionInfos" oor:extensible="true"/>
+    </group>
+    <set oor:name="Editors" oor:node-type="EditorSet"/>
+    <set oor:name="Logs" oor:node-type="LogSet"/>
   </component>
 </oor:component-schema>
