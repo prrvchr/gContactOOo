@@ -29,20 +29,17 @@
 
 import unohelper
 
-from com.sun.star.logging.LogLevel import SEVERE
-
 from com.sun.star.lang import XServiceInfo
 
 from com.sun.star.awt import XContainerWindowEventHandler
 
-from gcontact import OptionsManager
+from gcontact.options.optionsmanager import OptionsManager
 
-from gcontact import getLogger
+from gcontact.logger.decorator import log_exception
 
-from gcontact import g_identifier
-from gcontact import g_defaultlog
+from gcontact.logger.helper import getLogger
 
-import traceback
+from gcontact.configuration import g_defaultlog
 
 # pythonloader looks for a static g_ImplementationHelper variable
 g_ImplementationHelper = unohelper.ImplementationHelper()
@@ -59,23 +56,20 @@ class OptionsHandler(unohelper.Base,
         self._logger = getLogger(ctx, g_defaultlog)
 
     # XContainerWindowEventHandler
+    @log_exception(30101, default=False)
     def callHandlerMethod(self, window, event, method):
-        try:
-            handled = False
-            if method == 'external_event':
-                if event == 'initialize':
-                    self._manager = OptionsManager(self._ctx, self._logger, window)
-                    handled = True
-                elif event == 'ok':
-                    self._manager.saveSetting()
-                    handled = True
-                elif event == 'back':
-                    self._manager.loadSetting()
-                    handled = True
-            return handled
-        except Exception as e:
-            print("OptionsHandler.callHandlerMethod() ERROR: %s" % traceback.format_exc())
-            self._logger.logprb(SEVERE, 'OptionsHandler', 'callHandlerMethod()', 201, e, traceback.format_exc())
+        handled = False
+        if method == 'external_event':
+            if event == 'initialize':
+                self._manager = OptionsManager(self._ctx, window, self._logger)
+                handled = True
+            elif event == 'ok':
+                self._manager.saveSetting()
+                handled = True
+            elif event == 'back':
+                self._manager.loadSetting()
+                handled = True
+        return handled
 
     def getSupportedMethodNames(self):
         return ('external_event', )
@@ -89,6 +83,7 @@ class OptionsHandler(unohelper.Base,
 
     def getSupportedServiceNames(self):
         return g_ImplementationHelper.getSupportedServiceNames(g_ImplementationName)
+
 
 g_ImplementationHelper.addImplementation(OptionsHandler,                  # UNO object class
                                          g_ImplementationName,            # Implementation name
