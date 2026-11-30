@@ -33,15 +33,17 @@ from com.sun.star.awt import Rectangle
 
 from com.sun.star.logging.LogLevel import SEVERE
 
+from ..loggerpool import LoggerPool
+
 from ..logwrapper import LogWrapper
 
+from ..helper import getLoggerContent
 from ..helper import getLoggerUrl
 
 from ...setup.task.helper import isLinuxDistribution
 from ...setup.task.helper import parseRequirements
 
 from ...unotool import getConfiguration
-from ...unotool import getStreamSequence
 from ...unotool import getPathSubstitution
 from ...unotool import getResourceLocation
 from ...unotool import getSimpleFile
@@ -62,21 +64,25 @@ class LogModel():
     def __init__(self, ctx, listener, logger):
         self._ctx = ctx
         self._name = logger.Name
-        self._listener = listener
         self._sf = getSimpleFile(ctx)
-        self._logger = LogWrapper(ctx, basename='Logger', logger=logger)
         self._config = getConfiguration(ctx, g_identifier, True)
-        self._logconfig = getConfiguration(ctx, f'/org.openoffice.Office.Logging/Settings/{logger.Name}')
-        self._logconfig.addChangesListener(self._listener)
+        self._logger = LogWrapper(ctx, basename='Logger', logger=logger)
+        path = f'/org.openoffice.Office.Logging/Settings/{logger.Name}'
+        self._logconfig = getConfiguration(ctx, path)
+        self._logconfig.addChangesListener(listener)
+        self._listener = listener
         self._url, self._roller = getLoggerUrl(ctx, logger.Name)
 
 # Public getter method
     def getViewData(self):
-        return self._getLogPosSize(), self.getTitle(), self._roller
+        return self._getLogPosSize(), self.getTitle(), self._roller, self.isLoggerRestart()
+
+    def isLoggerRestart(self):
+        return LoggerPool(self._ctx).isLoggerRestart(self._logger.Name)
 
     def getLoggerData(self):
         if self._url and self._sf.exists(self._url):
-            return self._roller, getStreamSequence(self._sf.openFileRead(self._url)).value.decode('utf-8')
+            return self._roller, getLoggerContent(self._sf, self._url)
         return self._roller, ''
 
     def getTitle(self):
@@ -95,8 +101,9 @@ class LogModel():
         self._logger.removeLogHandler(handler)
 
     def removeChangeListener(self):
-        self._logconfig.removeChangesListener(self._listener)
-        self._listener = None
+        if self._logconfig and self._listener:
+            self._logconfig.removeChangesListener(self._listener)
+            self._listener = None
 
     def savePosSize(self, possize):
         loggers = self._config.getByName('LogPosSizes')
